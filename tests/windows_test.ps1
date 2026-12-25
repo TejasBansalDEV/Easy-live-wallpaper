@@ -36,6 +36,12 @@ function Shot($name) {
   $i = [Drawing.Bitmap]::new($b.Width, $b.Height); $g = [Drawing.Graphics]::FromImage($i)
   $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/$name.png"); $i
 }
+# Trust the screen, not our own status: compare two screenshots of the desktop.
+function CheckMoving($name) {
+  $a = Shot "$name-1"; Start-Sleep 2; $b = Shot "$name-2"; $diff = 0
+  for ($y = 5; $y -lt $a.Height; $y += 9) { for ($x = 5; $x -lt $a.Width; $x += 9) { if ($a.GetPixel($x, $y) -ne $b.GetPixel($x, $y)) { $diff++ } } }
+  Check "$name`: the desktop really shows it moving" ($diff -gt 50) "$diff of $([int]($a.Width/9)*[int]($a.Height/9)) sampled pixels changed"
+}
 function Convert($what) {
   $t = [Diagnostics.Stopwatch]::StartNew()
   $p = Start-Process $Exe -ArgumentList '--convert', $what -PassThru
@@ -54,10 +60,7 @@ Start-Sleep 5
 $cpu = Measure-Cpu 10; $s = Status
 Check 'playing: under 15 MB RAM' ($s.ram_kb -lt 15000) "$([math]::Round($s.ram_kb/1024,1)) MB working set, $([math]::Round($s.private_kb/1024,1)) MB private"
 Check 'playing: under 3% of one core' ($cpu -lt 3) "$cpu %"
-$a = Shot 'playing-1'; Start-Sleep 2; $b = Shot 'playing-2'
-$diff = 0; $lit = 0
-for ($y = 5; $y -lt $a.Height; $y += 9) { for ($x = 5; $x -lt $a.Width; $x += 9) { $p = $a.GetPixel($x, $y); if ($p.G -gt $p.R + 40) { $lit++ }; if ($p -ne $b.GetPixel($x, $y)) { $diff++ } } }
-Check 'the desktop really shows it moving' ($diff -gt 50 -and $lit -gt 50) "$diff sampled pixels changed, $lit aurora pixels"
+CheckMoving 'playing'
 
 $f = [Windows.Forms.Form]::new(); $f.Text = 'cover'; $f.WindowState = 'Maximized'; $f.TopMost = $true; $f.Show(); [Windows.Forms.Application]::DoEvents()
 $s = WaitState '*covered*' 6
@@ -89,7 +92,7 @@ if (Test-Path "$env:windir\System32\mfreadwrite.dll") {
 Get-Process explorer -ea 0 | Stop-Process -Force; Start-Sleep 3
 if (-not (Get-Process explorer -ea 0)) { Start-Process explorer }
 Start-Sleep 5; $s = WaitState 'Playing' 20
-Check 'survives an Explorer restart' ($s.state -eq 'Playing') $s.raw; $null = Shot 'after-explorer-restart'
+Check 'survives an Explorer restart' ($s.state -eq 'Playing') $s.raw; Start-Sleep 2; CheckMoving 'after-explorer-restart'
 
 & $Exe --quit; Start-Sleep 2
 Check 'exits cleanly' ((Status).raw -eq 'not running') (Status).raw

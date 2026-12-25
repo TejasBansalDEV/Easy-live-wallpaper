@@ -364,6 +364,8 @@ static void sense(ULONGLONG t)
     Reason r, was = g.reason;
 
     g.next_sense = t + SENSE_MS;
+    /* If Explorer was killed, our window died with it, without a WM_DESTROY. */
+    if (g.view && !IsWindow(g.view)) { g.view = NULL; g.dc = NULL; g.parent = NULL; }
     if (was == R_STILL && g.view && !g.user_pause) r = R_STILL; /* already on screen, nothing to judge */
     else r = judge(t, &changed);
 
