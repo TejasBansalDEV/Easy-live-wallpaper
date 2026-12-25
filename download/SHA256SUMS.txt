@@ -1,0 +1,2 @@
+7e1c2248121dcd64554e30d74224ed623e073c8dfda3de0b129180cd5ded5e3e  EasyLiveWallpaper-32bit.exe
+976c405bbdbfe63e3ae98c64d17956795fe9a46de434e17d00e8c439db703a1b  EasyLiveWallpaper-64bit.exe

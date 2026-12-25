@@ -6,8 +6,9 @@ video player running in the background.
 
 ## Use it
 
-1. Get the exe: `EasyLiveWallpaper-32bit.exe` runs on every Windows from 7 on,
-   `EasyLiveWallpaper-64bit.exe` on 64-bit Windows only.
+1. Download **[EasyLiveWallpaper-32bit.exe](https://github.com/TejasBansalDEV/Easy-live-wallpaper/raw/HEAD/download/EasyLiveWallpaper-32bit.exe)**. It runs on
+   both 32-bit and 64-bit Windows, from Windows 7 on. There is also a
+   [64-bit version](https://github.com/TejasBansalDEV/Easy-live-wallpaper/raw/HEAD/download/EasyLiveWallpaper-64bit.exe) for 64-bit Windows only.
 2. Double-click it and choose a video, GIF or picture (or drop the file on the exe).
    It is converted once, for your screen, with a progress bar.
 3. Everything else is in the tray icon next to the clock: live RAM/CPU reading,
