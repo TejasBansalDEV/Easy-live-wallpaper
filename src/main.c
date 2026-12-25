@@ -93,7 +93,16 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
     (void)prev; (void)cmdline; (void)show;
 
     if (!lstrcmpiW(a, L"--status")) return print_status(ctl);
-    if (!lstrcmpiW(a, L"--quit")) { if (ctl) SendMessageW(ctl, WM_CLOSE, 0, 0); return 0; }
+    if (!lstrcmpiW(a, L"--quit")) {
+        DWORD pid = 0;
+        HANDLE p;
+        if (!ctl) return 0;
+        GetWindowThreadProcessId(ctl, &pid);
+        p = OpenProcess(SYNCHRONIZE, FALSE, pid);
+        SendMessageW(ctl, WM_CLOSE, 0, 0);
+        if (p) WaitForSingleObject(p, 5000); /* so that it can be started again right away */
+        return 0;
+    }
     if (!lstrcmpiW(a, L"--pause")) { if (ctl) SendMessageW(ctl, WM_SET_PAUSE, 1, 0); return 0; }
     if (!lstrcmpiW(a, L"--play")) { if (ctl) SendMessageW(ctl, WM_SET_PAUSE, 0, 0); return 0; }
     if (!lstrcmpiW(a, L"--run")) return player_main(inst, 0);

@@ -625,7 +625,12 @@ static void on_power(WPARAM wp, LPARAM lp)
 
 static LRESULT CALLBACK ctl_proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 {
-    if (m == g.taskbar_created && m) { tray(NIM_ADD); look_again(); return 0; }
+    if (m == g.taskbar_created && m) { /* Explorer (re)started */
+        tray(NIM_ADD);
+        if (g.view && !g.parent) DestroyWindow(g.view); /* stopgap window from while it was gone */
+        look_again();
+        return 0;
+    }
     switch (m) {
     case WM_TRAY:
         if (lp == WM_RBUTTONUP || lp == WM_LBUTTONUP) show_menu();

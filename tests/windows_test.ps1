@@ -95,3 +95,4 @@ Check 'survives an Explorer restart' ($s.state -eq 'Playing') $s.raw; $null = Sh
 Check 'exits cleanly' ((Status).raw -eq 'not running') (Status).raw
 $null = Shot 'after-exit'
 if ($script:failed) { Write-Host "$script:failed check(s) failed"; exit 1 }
+exit 0
