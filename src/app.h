@@ -38,6 +38,11 @@ void cfg_get_str(const wchar_t *name, wchar_t *out, DWORD cch);
 void cfg_set_str(const wchar_t *name, const wchar_t *v);
 void data_path(const wchar_t *file, wchar_t out[MAX_PATH]);
 void spawn_self(const wchar_t *args);
+/* Exact CPU time of a process. The usual GetProcessTimes only samples at clock
+ * ticks and mostly misses bursts as short as ours, reporting a flattering 0. */
+typedef struct { ULONGLONG tsc; LARGE_INTEGER qpc; } CpuClock;
+void cpu_clock(CpuClock *c);
+double cpu_ms(HANDLE process, const CpuClock *since); /* since: a while ago */
 
 /* player.c - the resident */
 int player_main(HINSTANCE inst, int offer_picker);

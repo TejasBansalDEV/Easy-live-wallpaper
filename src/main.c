@@ -4,6 +4,7 @@
 #include <psapi.h>
 #include <shellapi.h>
 #include <stdio.h>
+#include <x86intrin.h>
 
 static HKEY cfg_key(void)
 {
@@ -55,6 +56,24 @@ void spawn_self(const wchar_t *args)
     }
 }
 
+void cpu_clock(CpuClock *c)
+{
+    QueryPerformanceCounter(&c->qpc);
+    c->tsc = __rdtsc();
+}
+double cpu_ms(HANDLE process, const CpuClock *since)
+{
+    CpuClock now;
+    LARGE_INTEGER f;
+    ULONG64 cycles = 0;
+    double ms;
+    cpu_clock(&now);
+    QueryPerformanceFrequency(&f);
+    ms = (double)(now.qpc.QuadPart - since->qpc.QuadPart) * 1000 / (double)f.QuadPart;
+    if (ms <= 0 || !QueryProcessCycleTime(process, &cycles)) return 0;
+    return (double)cycles / ((double)(now.tsc - since->tsc) / ms);
+}
+
 /* "--status": one line of numbers, for the curious and for the tests. */
 static int print_status(HWND ctl)
 {
@@ -62,7 +81,8 @@ static int print_status(HWND ctl)
     DWORD pid = 0, wrote, st;
     HANDLE p;
     PROCESS_MEMORY_COUNTERS_EX mc = { 0 };
-    FILETIME c, e, k = { 0 }, u = { 0 };
+    CpuClock clock;
+    double cpu = 0;
     int n;
     if (!ctl) n = snprintf(line, sizeof line, "not running\r\n");
     else {
@@ -70,14 +90,16 @@ static int print_status(HWND ctl)
         GetWindowThreadProcessId(ctl, &pid);
         if ((p = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid)) != NULL) {
             GetProcessMemoryInfo(p, (PROCESS_MEMORY_COUNTERS *)&mc, sizeof mc);
-            GetProcessTimes(p, &c, &e, &k, &u);
+            cpu_clock(&clock);
+            Sleep(100); /* long enough to learn the cycle counter's speed */
+            cpu = cpu_ms(p, &clock);
             CloseHandle(p);
         }
         n = snprintf(line, sizeof line, "state=\"%ls\" step=%lu visible=%lu%% ram_kb=%lu peak_kb=%lu private_kb=%lu cpu_ms=%lu pid=%lu\r\n",
                      reason_text[(st & 255) < R_COUNT ? st & 255 : 0], (unsigned long)(st >> 8 & 255), (unsigned long)(st >> 16),
                      (unsigned long)(mc.WorkingSetSize >> 10), (unsigned long)(mc.PeakWorkingSetSize >> 10),
                      (unsigned long)(mc.PrivateUsage >> 10),
-                     (unsigned long)((k.dwLowDateTime / 10000) + (u.dwLowDateTime / 10000)), (unsigned long)pid);
+                     (unsigned long)cpu, (unsigned long)pid);
     }
     AttachConsole(ATTACH_PARENT_PROCESS);
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), line, (DWORD)n, &wrote, NULL);

@@ -68,7 +68,7 @@ Check 'stops when a window covers it' ($s.state -like '*covered*') $s.raw
 $cpu = Measure-Cpu 10
 Check 'covered: practically no CPU' ($cpu -lt 0.5) "$cpu %"
 Start-Sleep 13; $s = Status
-Check 'deep sleep: under 6 MB RAM' ($s.ram_kb -lt 6000) $s.raw
+Check 'deep sleep: under 3 MB RAM' ($s.ram_kb -lt 3000) $s.raw
 $f.WindowState = 'Normal'; $f.SetBounds(100, 100, 400, 300); [Windows.Forms.Application]::DoEvents()
 $s = WaitState 'Playing' 6
 Check 'resumes when uncovered' ($s.state -eq 'Playing') $s.raw

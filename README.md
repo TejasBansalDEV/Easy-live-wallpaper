@@ -17,6 +17,21 @@ video player running in the background.
 The exe is not code-signed, so Windows SmartScreen may warn the first time:
 *More info > Run anyway*.
 
+## Measured
+
+By the automated test on real Windows desktops (builds 20348 and 26100, both
+exe versions, 1024 x 768 screen):
+
+| | RAM (working set) |
+|---|---|
+| Playing a video or the built-in scene | about 7.5 MB |
+| Stopped (covered, locked, paused...) | under 1.5 MB |
+
+RAM grows with the screen, because one uncompressed picture is kept: add about
+1 MB for 1366 x 768 and 5 MB for 1920 x 1080. The tray menu shows the live
+numbers on your own machine. The converter uses more, but only while its
+progress bar is on screen.
+
 ## Why it is so light
 
 Normal live wallpapers decode H.264 or run a web page all day. This one moves
@@ -77,7 +92,7 @@ afterwards. What stays running only copies small blocks of pixels.
 - After changing the screen resolution, pick a Quality again to refit the video.
 - Windows 7 needs an Aero theme. "N" editions need Microsoft's Media Feature Pack for video.
 - Video formats are the ones your Windows can decode; MP4 (H.264) always works.
-- Conversion itself is real work: expect high CPU for a minute or more on an old
+- Conversion itself is real work: expect high CPU for several minutes on an old
   laptop, once per wallpaper.
 
 ## Build

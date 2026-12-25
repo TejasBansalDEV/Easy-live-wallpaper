@@ -60,6 +60,7 @@ static struct {
     double cost;             /* smoothed ms spent per update */
     int governor;
     LARGE_INTEGER qpf;
+    CpuClock started;
 
     /* settings */
     DWORD battery_mode, black_out;
@@ -517,21 +518,16 @@ static void show_menu(void)
 {
     HMENU m = CreatePopupMenu(), q = CreatePopupMenu(), b = CreatePopupMenu();
     PROCESS_MEMORY_COUNTERS mc;
-    FILETIME c, e, k, u;
     wchar_t line[160], src[MAX_PATH];
     POINT p;
     UINT cmd;
-    double cpu = 0;
+    LARGE_INTEGER t;
+    double cpu;
 
     GetProcessMemoryInfo(GetCurrentProcess(), &mc, sizeof mc);
-    if (GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u)) {
-        FILETIME nowft;
-        ULONGLONG used, wall;
-        GetSystemTimeAsFileTime(&nowft);
-        used = ((ULONGLONG)k.dwHighDateTime << 32 | k.dwLowDateTime) + ((ULONGLONG)u.dwHighDateTime << 32 | u.dwLowDateTime);
-        wall = ((ULONGLONG)nowft.dwHighDateTime << 32 | nowft.dwLowDateTime) - ((ULONGLONG)c.dwHighDateTime << 32 | c.dwLowDateTime);
-        if (wall) cpu = 100.0 * (double)used / (double)wall;
-    }
+    QueryPerformanceCounter(&t);
+    cpu = 100 * cpu_ms(GetCurrentProcess(), &g.started) /
+          ((double)(t.QuadPart - g.started.qpc.QuadPart) * 1000 / (double)g.qpf.QuadPart);
     _snwprintf(line, 159, L"%ls   |   %.1f MB RAM   |   %.2f%% of one core", reason_text[g.reason],
                (double)mc.WorkingSetSize / 1048576, cpu);
     line[159] = 0;
@@ -696,6 +692,7 @@ int player_main(HINSTANCE inst, int offer_picker)
     g.battery_mode = cfg_get(L"Battery", BAT_HALF);
     g.black_out = cfg_get(L"BlackOut", 0);
     QueryPerformanceFrequency(&g.qpf);
+    cpu_clock(&g.started);
     g.taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
 
     memset(&wc, 0, sizeof wc);
