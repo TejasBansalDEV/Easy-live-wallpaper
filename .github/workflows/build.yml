@@ -1,0 +1,45 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 ffmpeg
+      - run: make test
+      - run: make
+      - name: Make test media
+        run: |
+          mkdir media
+          ffmpeg -v error -f lavfi -i "testsrc2=s=1920x1080:r=30:d=6" -pix_fmt yuv420p -c:v libx264 -preset veryfast media/clip.mp4
+          ffmpeg -v error -f lavfi -i "testsrc2=s=480x270:r=10:d=3" media/anim.gif
+          ffmpeg -v error -f lavfi -i "testsrc2=s=1600x900" -frames:v 1 media/still.png
+          cp tests/windows_test.ps1 media/
+      - uses: actions/upload-artifact@v4
+        with: { name: EasyLiveWallpaper, path: build/*.exe }
+      - uses: actions/upload-artifact@v4
+        with: { name: media, path: media }
+  windows:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        bits: [32, 64]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: EasyLiveWallpaper }
+      - uses: actions/download-artifact@v4
+        with: { name: media }
+      - run: ./windows_test.ps1 -Exe ./EasyLiveWallpaper-${{ matrix.bits }}bit.exe
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "screens-${{ matrix.os }}-${{ matrix.bits }}", path: "*.png" }
